@@ -330,29 +330,33 @@
     display:grid;
     flex:1;
     min-height:0;
-    gap:12px;
+    gap:10px;
     overflow:hidden;
     width:100%;
+    align-content:stretch;
   }
   .gallery-grid.items-1{
     grid-template-columns:1fr;
-    grid-template-rows:1fr;
-    max-width:min(72vw, 280px);
+    grid-template-rows:minmax(0, 1fr);
+    max-width:min(72vw, 300px);
     margin:0 auto;
   }
   .gallery-grid.items-2{
-    grid-template-columns:repeat(2, 1fr);
-    grid-template-rows:1fr;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    grid-template-rows:minmax(0, 1fr);
   }
   .gallery-grid.items-3,
   .gallery-grid.items-4{
-    grid-template-columns:repeat(2, 1fr);
-    grid-template-rows:repeat(2, 1fr);
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    grid-template-rows:repeat(2, minmax(0, 1fr));
   }
 
   .polaroid{
     perspective: 1200px;
-    aspect-ratio: 3/4;
+    min-height:0;
+    min-width:0;
+    height:100%;
+    width:100%;
   }
   .polaroid-inner{
     position:relative;
@@ -369,8 +373,9 @@
     background: var(--paper);
     border-radius: 4px;
     box-shadow: 0 8px 20px rgba(60,20,20,.18);
-    padding: 10px 10px 34px;
+    padding: 8px 8px 28px;
     display:flex; flex-direction:column;
+    min-height:0;
   }
   .polaroid-front{ transform: rotateY(0deg); }
   .polaroid-photo{
@@ -820,12 +825,52 @@ function getActivePageEl(){
 }
 
 function normalizePhotoSlots(){
+  syncPhotosFromImagesFolder();
   while (CONFIG.photos.length < PHOTO_SLOT_COUNT) {
     CONFIG.photos.push({ src: '' });
   }
   if (CONFIG.photos.length > PHOTO_SLOT_COUNT) {
     CONFIG.photos.length = PHOTO_SLOT_COUNT;
   }
+}
+
+// Every .jpeg in Images/ — merged into CONFIG.photos so none are missed.
+const IMAGE_MANIFEST = [
+  "Images/Your fist birthday with me back in 2024.jpeg",
+  "Images/the picture that prompted me to finally grow pair and DM you. one of my favourite pictures of you..jpeg",
+  "Images/Buhle a name that suits its beholder.jpeg",
+  "Images/One of the Fit pics you sent back when you were in UNI.jpeg",
+  "Images/Becoming a graduate.jpeg",
+  "Images/A Graduate - Remember to always chase your dreams Buhle they are real they are valid and the onky thing standing between you and them is you. youre destined for great things Ms Ncanywa do not ever forg.jpeg",
+  "Images/The first Batch of flowers i got you for your 21st.jpeg",
+  "Images/One of your airport fits youve been on 26 flights in the past year and months.jpeg",
+  "Images/Vacation baby.jpeg",
+  "Images/Two days before i moved you were very tired this day always grateful for what you did for me those couple of days.jpeg",
+  "Images/You look good in everything you put on i can smell you through the picture.jpeg",
+  "Images/YOUR FITS.jpeg",
+  "Images/you are a CONSTELLATION.jpeg",
+  "Images/WHAT WERE YOU THINKING HERE.jpeg",
+  "Images/One of my favourite pictures of you this year.jpeg",
+  "Images/Pretty lips on a pretty girl.jpeg",
+  "Images/STAY DEDICATED MOMMA THEM DREAMS ARE WAITING FOR YOU.jpeg",
+  "Images/For you to always feel this safe.jpeg",
+  "Images/Farmers market day.jpeg",
+  "Images/Globetrotter.jpeg",
+  "Images/IF I HAD 23 MORE PICYIRES OF YOU HAVING A DRINK IT WOULD HAVE BEEN 23 DRINKS FOR YOUR BDAY.jpeg",
+  "Images/XOXO.jpeg",
+  "Images/No ayadla amafits.jpeg"
+];
+
+function syncPhotosFromImagesFolder(){
+  const seen = new Set();
+  const merged = [];
+  [...CONFIG.photos, ...IMAGE_MANIFEST.map(src => ({ src }))].forEach(photo => {
+    const src = (photo.src || '').trim();
+    if (!src || seen.has(src)) return;
+    seen.add(src);
+    merged.push(photo.message ? { src, message: photo.message } : { src });
+  });
+  CONFIG.photos = merged;
 }
 
 function clearWelcomeGate(){
@@ -1157,7 +1202,7 @@ function buildPolaroidCard(photo, i){
   const hasImage = Boolean(photo.src);
   const message = photo.message || captionFromFilename(photo.src) || 'More memories coming soon.';
   const frontPhoto = hasImage
-    ? `<div class="polaroid-photo"><img src="${mediaUrl(photo.src)}" alt="Photo ${num}" loading="lazy" draggable="false"></div>`
+    ? `<div class="polaroid-photo"><img src="${mediaUrl(photo.src)}" alt="Photo ${num}" loading="eager" decoding="async" draggable="false"></div>`
     : `<div class="polaroid-photo placeholder"><span>no. ${num}</span></div>`;
   const card = document.createElement('div');
   card.className = 'polaroid';
@@ -1190,7 +1235,7 @@ function buildContentPages(){
     inner.className = 'page-inner page-fit';
     inner.innerHTML = `
       <h2 class="section-title script">The Album</h2>
-      <p class="section-sub">Tap a picture to turn it over.</p>
+      <p class="section-sub">23 pictures — tap to turn over. Use Next for more.</p>
       <p class="page-counter stamp">${p + 1} / ${photoPageCount}</p>
     `;
     const grid = document.createElement('div');
