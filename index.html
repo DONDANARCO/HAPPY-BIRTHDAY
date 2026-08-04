@@ -714,23 +714,25 @@ const CONFIG = {
     { src: "Images/Two days before i moved you were very tired this day always grateful for what you did for me those couple of days.jpeg" },
     { src: "Images/You look good in everything you put on i can smell you through the picture.jpeg" },
     { src: "Images/YOUR FITS.jpeg" },
-    { src: "" },
-    { src: "" },
-    { src: "" },
-    { src: "" },
-    { src: "" },
-    { src: "" },
-    { src: "" },
-    { src: "" },
-    { src: "" },
-    { src: "" },
-    { src: "", message: "23 photos, for 23 years — happy birthday." }
+    { src: "Images/you are a CONSTELLATION.jpeg" },
+    { src: "Images/WHAT WERE YOU THINKING HERE.jpeg" },
+    { src: "Images/One of my favourite pictures of you this year.jpeg" },
+    { src: "Images/WhatsApp Image 2026-08-04 at 15.22.47.jpeg" },
+    { src: "Images/STAY DEDICATED MOMMA THEM DREAMS ARE WAITING FOR YOU.jpeg" },
+    { src: "Images/For you to always feel this safe.jpeg" },
+    { src: "Images/Farmers market day.jpeg" },
+    { src: "Images/Globetrotter.jpeg" },
+    { src: "Images/IF I HAD 23 MORE PICYIRES OF YOU HAVING A DRINK IT WOULD HAVE BEEN 23 DRINKS FOR YOUR BDAY.jpeg" },
+    { src: "Images/XOXO.jpeg" },
+    { src: "Images/No ayadla amafits.jpeg" }
   ],
 
   // HD videos from Images/. Caption auto-derived from filename unless `caption` is set.
   videos: [
     { src: "Images/YOUR 21st our first.mp4" },
     { src: "Images/Your pre 21st Birthday dinner.mp4" },
+    { src: "Images/22nd birthday unboxing.mp4" },
+    { src: "Images/Valentines day.mp4" },
     { src: "Images/First time at Zuney.mp4" },
     { src: "Images/Fist outfit try on with me.mp4" },
     { src: "Images/I love how free you are.mp4" },
@@ -739,8 +741,8 @@ const CONFIG = {
     { src: "Images/sometimes kune stress this was you submitting and your laptop was acting and time was running out.mp4" },
     { src: "Images/Random video i shot of you one night - probably after sex and a snack but look at you gorgeous fuck.mp4" },
     { src: "Images/You, Music, A drink match made in heaven.mp4" },
-    { src: "Images/WhatsApp Video 2026-08-04 at 13.33.51.mp4" },
-    { src: "Images/WhatsApp Video 2026-08-04 at 13.33.52.mp4" }
+    { src: "Images/Event Buhle My favourite Girl emhabeni.mp4" },
+    { src: "Images/Too many more events.mp4" }
   ],
 
   // Spotify track embed shown in the Soundtrack section.
@@ -808,16 +810,11 @@ function getActivePageEl(){
 }
 
 function normalizePhotoSlots(){
-  const birthdayMessage = '23 photos, for 23 years — happy birthday.';
   while (CONFIG.photos.length < PHOTO_SLOT_COUNT) {
     CONFIG.photos.push({ src: '' });
   }
   if (CONFIG.photos.length > PHOTO_SLOT_COUNT) {
     CONFIG.photos.length = PHOTO_SLOT_COUNT;
-  }
-  const last = CONFIG.photos[PHOTO_SLOT_COUNT - 1];
-  if (!last.src && !last.message) {
-    last.message = birthdayMessage;
   }
 }
 
@@ -864,23 +861,24 @@ function audioSrcUrl(path){
 }
 
 function primeAudioPlayback(){
-  [jingleSong, themeSong].forEach(el => {
-    const wasMuted = el.muted;
-    el.muted = true;
-    el.play().then(() => {
-      el.pause();
-      el.currentTime = 0;
-      el.muted = wasMuted;
-    }).catch(() => { el.muted = wasMuted; });
-  });
+  // Only prime the theme track — priming the jingle here races with startJingle() and stops it.
+  if (!CONFIG.themeSong.src) return;
+  themeSong.muted = true;
+  themeSong.play().then(() => {
+    themeSong.pause();
+    themeSong.currentTime = 0;
+    themeSong.muted = false;
+  }).catch(() => { themeSong.muted = false; });
 }
 
 function preloadAudioTracks(){
   if (CONFIG.jingle.src) {
     jingleSong.src = mediaUrl(CONFIG.jingle.src);
+    jingleSong.load();
   }
   if (CONFIG.themeSong.src) {
     themeSong.src = mediaUrl(CONFIG.themeSong.src);
+    themeSong.load();
   }
 }
 
@@ -891,13 +889,15 @@ function stopThemeAudio(){
 
 function startJingle(){
   if (!CONFIG.jingle.src) return;
-  const url = audioSrcUrl(CONFIG.jingle.src);
-  if (jingleSong.src !== url) {
-    jingleSong.src = mediaUrl(CONFIG.jingle.src);
+  const src = mediaUrl(CONFIG.jingle.src);
+  if (jingleSong.src !== audioSrcUrl(CONFIG.jingle.src)) {
+    jingleSong.src = src;
   }
-  jingleSong.currentTime = 0;
   jingleSong.volume = 0.65;
-  jingleSong.play().catch(() => {});
+  jingleSong.currentTime = 0;
+  jingleSong.play().catch(() => {
+    setTimeout(() => jingleSong.play().catch(() => {}), 400);
+  });
 }
 
 function startThemeAudio(){
