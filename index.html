@@ -548,8 +548,7 @@
 <body>
 
 <!-- =========================================================
-     LOGIN — this is the landing page. Replace CONFIG.accessId
-     below with her real ID. Testing ID is 1234567890123.
+     LOGIN — this is the landing page. Set CONFIG.accessIds below.
      ========================================================= -->
 <div id="login">
   <div class="login-card">
@@ -681,12 +680,8 @@ I hope your day was as amazing as you are. May this next year bring you everythi
    ========================================================================= */
 const CONFIG = {
 
-  // Buhle's ID number — she must enter this exactly to log in.
-  // This is a client-side check only (not real security) — just a
-  // personal touch so it feels like it's made for her specifically.
-  // Set to the agreed testing ID for now: 1234567890123
-  accessId: "08042003","0308040257088"
-"
+  // Unlock PINs — enter either one exactly to log in.
+  accessIds: ["08042003", "0308040257088"],
 
   // Seconds she must stay on the welcome screen before Next unlocks.
   welcomeMinSeconds: 10,
@@ -1050,7 +1045,8 @@ idInput.addEventListener('keydown', e => { if (e.key === 'Enter') tryUnlock(); }
 
 function tryUnlock(){
   const entered = idInput.value.trim();
-  if (entered.length > 0 && entered === CONFIG.accessId.trim()) {
+  const allowed = (CONFIG.accessIds || [CONFIG.accessId]).map(id => String(id).trim());
+  if (entered.length > 0 && allowed.includes(entered)) {
     loginScreen.style.transition = 'opacity .5s';
     loginScreen.style.opacity = '0';
     setTimeout(() => { loginScreen.style.display = 'none'; }, 500);
