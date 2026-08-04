@@ -974,7 +974,13 @@ function isScreenshotShortcut(e){
   if (e.metaKey && e.shiftKey && (key === '3' || key === '4' || key === '5')) return true;
   if (e.metaKey && e.shiftKey && key === 's') return true;
   if (e.ctrlKey && e.shiftKey && key === 's') return true;
+  if (e.ctrlKey && key === 'p') return true;
   return false;
+}
+
+function handleCaptureAttempt(reason){
+  if (!isProtectedPage()) return;
+  endSession(reason);
 }
 
 function initAlbumProtection(){
@@ -985,16 +991,26 @@ function initAlbumProtection(){
     if (!isProtectedPage()) return;
     if (isScreenshotShortcut(e)) {
       e.preventDefault();
-      endSession();
+      handleCaptureAttempt('screenshot');
+    }
+  }, true);
+
+  document.addEventListener('keyup', e => {
+    if (!isProtectedPage()) return;
+    if (e.key === 'PrintScreen' || e.code === 'PrintScreen') {
+      e.preventDefault();
+      handleCaptureAttempt('screenshot');
     }
   }, true);
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && isProtectedPage()) endSession();
+    if (document.hidden && isProtectedPage()) {
+      handleCaptureAttempt('screen_recording');
+    }
   });
 
   document.addEventListener('copy', () => {
-    if (isProtectedPage()) endSession();
+    if (isProtectedPage()) handleCaptureAttempt('save_attempt');
   });
 
   document.addEventListener('contextmenu', e => {
@@ -1002,7 +1018,7 @@ function initAlbumProtection(){
     const activePage = getActivePageEl();
     if (activePage && activePage.contains(e.target)) {
       e.preventDefault();
-      endSession();
+      handleCaptureAttempt('save_attempt');
     }
   });
 
@@ -1012,8 +1028,12 @@ function initAlbumProtection(){
     if (activePage && activePage.contains(e.target) &&
         (e.target.tagName === 'IMG' || e.target.tagName === 'VIDEO')) {
       e.preventDefault();
-      endSession();
+      handleCaptureAttempt('save_attempt');
     }
+  });
+
+  window.addEventListener('beforeprint', () => {
+    if (isProtectedPage()) handleCaptureAttempt('screenshot');
   });
 
   app.addEventListener('wheel', e => {
@@ -1037,6 +1057,7 @@ function tryUnlock(){
     app.hidden = false;
     sessionActive = true;
     loginError.textContent = '';
+    loginError.classList.remove('session-ended');
 
     document.documentElement.classList.add('no-scroll');
     dotsWrap.hidden = false;
