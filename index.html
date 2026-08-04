@@ -174,6 +174,18 @@
     transition: transform .15s, box-shadow .15s;
   }
   #nextBtn:hover{ transform: translateY(-2px); box-shadow: 0 14px 30px rgba(102,0,0,.34); }
+  #nextBtn:disabled,
+  #nextBtn.locked{
+    opacity:0.42;
+    cursor:not-allowed;
+    transform:none;
+    box-shadow:0 6px 16px rgba(102,0,0,.18);
+  }
+  #nextBtn:disabled:hover,
+  #nextBtn.locked:hover{
+    transform:none;
+    box-shadow:0 6px 16px rgba(102,0,0,.18);
+  }
   #nextBtn svg{ width:16px; height:16px; }
   #nextBtn[hidden]{ display:none; }
 
@@ -309,12 +321,26 @@
 
   .gallery-grid{
     display:grid;
-    grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: repeat(2, 1fr);
-    gap: 16px;
     flex:1;
     min-height:0;
+    gap:12px;
     overflow:hidden;
+    width:100%;
+  }
+  .gallery-grid.items-1{
+    grid-template-columns:1fr;
+    grid-template-rows:1fr;
+    max-width:min(72vw, 280px);
+    margin:0 auto;
+  }
+  .gallery-grid.items-2{
+    grid-template-columns:repeat(2, 1fr);
+    grid-template-rows:1fr;
+  }
+  .gallery-grid.items-3,
+  .gallery-grid.items-4{
+    grid-template-columns:repeat(2, 1fr);
+    grid-template-rows:repeat(2, 1fr);
   }
 
   .polaroid{
@@ -521,7 +547,7 @@
 <div id="login">
   <div class="login-card">
     <h1 class="script">Login to see what awaits you</h1>
-    <p class="login-sub">Enter your ID number to open this</p>
+    <p class="login-sub">Enter your actual ID number to open this it will not let you in otherwise</p>
     <input id="idInput" type="text" inputmode="numeric" placeholder="ID number" autocomplete="off">
     <button id="idSubmit">Unlock</button>
     <div id="login-error"></div>
@@ -654,6 +680,9 @@ const CONFIG = {
   // Set to the agreed testing ID for now: 1234567890123
   accessId: "1234567890123",
 
+  // Seconds she must stay on the welcome screen before Next unlocks.
+  welcomeMinSeconds: 10,
+
   // Plays automatically on the WELCOME screen (right after login).
   jingle: {
     src: "HAPPY BIRTHDAY.mp3"
@@ -758,11 +787,15 @@ const spotifyTheme = document.getElementById('spotifyTheme');
 let sessionActive = false;
 let albumProtectionReady = false;
 
-const PHOTOS_PER_PAGE = 7;
+const PHOTOS_PER_PAGE = 4;
+const PHOTO_SLOT_COUNT = 23;
 const STATIC_PAGE_IDS = ['page-welcome','page-index','page-cheers','page-soundtrack','page-closing','page-final'];
 let pageIds = [...STATIC_PAGE_IDS.slice(0, 3), ...STATIC_PAGE_IDS.slice(3)];
 let pageIndex = 0;
 let firstPhotosPageIndex = -1;
+let welcomeReadyAt = 0;
+let welcomeCountdownTimer = null;
+let welcomeUnlockTimer = null;
 
 function isProtectedPage(){
   if (!sessionActive || app.hidden) return false;
@@ -772,6 +805,58 @@ function isProtectedPage(){
 
 function getActivePageEl(){
   return document.getElementById(pageIds[pageIndex]);
+}
+
+function normalizePhotoSlots(){
+  const birthdayMessage = '23 photos, for 23 years — happy birthday.';
+  while (CONFIG.photos.length < PHOTO_SLOT_COUNT) {
+    CONFIG.photos.push({ src: '' });
+  }
+  if (CONFIG.photos.length > PHOTO_SLOT_COUNT) {
+    CONFIG.photos.length = PHOTO_SLOT_COUNT;
+  }
+  const last = CONFIG.photos[PHOTO_SLOT_COUNT - 1];
+  if (!last.src && !last.message) {
+    last.message = birthdayMessage;
+  }
+}
+
+function clearWelcomeGate(){
+  clearInterval(welcomeCountdownTimer);
+  clearTimeout(welcomeUnlockTimer);
+  welcomeCountdownTimer = null;
+  welcomeUnlockTimer = null;
+  welcomeReadyAt = 0;
+  nextBtn.disabled = false;
+  nextBtn.classList.remove('locked');
+  nextLabel.textContent = 'Next';
+}
+
+function startWelcomeGate(){
+  clearWelcomeGate();
+  const minMs = (CONFIG.welcomeMinSeconds || 10) * 1000;
+  welcomeReadyAt = Date.now() + minMs;
+  nextBtn.disabled = true;
+  nextBtn.classList.add('locked');
+
+  function tick(){
+    if (pageIndex !== 0) return;
+    const left = Math.ceil((welcomeReadyAt - Date.now()) / 1000);
+    if (left > 0) {
+      nextLabel.textContent = `Next (${left}s)`;
+    } else {
+      clearWelcomeGate();
+    }
+  }
+  tick();
+  welcomeCountdownTimer = setInterval(tick, 250);
+  welcomeUnlockTimer = setTimeout(() => {
+    if (pageIndex === 0) clearWelcomeGate();
+  }, minMs);
+}
+
+function isWelcomeLocked(){
+  return pageIndex === 0 && Date.now() < welcomeReadyAt;
 }
 
 function audioSrcUrl(path){
@@ -837,6 +922,7 @@ function startThemeAudio(){
 function endSession(){
   if (!sessionActive) return;
   sessionActive = false;
+  clearWelcomeGate();
   jingleSong.pause();
   stopThemeAudio();
   document.querySelectorAll('#dynamicPages video').forEach(v => {
@@ -937,6 +1023,7 @@ function tryUnlock(){
     document.documentElement.classList.add('no-scroll');
     dotsWrap.hidden = false;
 
+    normalizePhotoSlots();
     buildContentPages();
     initPlaylist();
     initSocial();
@@ -985,6 +1072,10 @@ function showPage(i){
   nextBtn.hidden = onFinal;
   replayBtn.hidden = !onFinal;
 
+  if (i !== 0) {
+    clearWelcomeGate();
+  }
+
   // audio + confetti per screen
   document.getElementById('confettiWelcome').classList.toggle('on', i === 0);
   document.getElementById('confettiFinal').classList.toggle('on', onFinal);
@@ -992,6 +1083,7 @@ function showPage(i){
   if (i === 0) {
     stopThemeAudio();
     startJingle();
+    startWelcomeGate();
     runConfetti('confettiWelcome');
     setTimeout(startBubbles, 500);
   } else {
@@ -1015,6 +1107,7 @@ function showPage(i){
 }
 
 nextBtn.addEventListener('click', () => {
+  if (isWelcomeLocked()) return;
   const next = Math.min(pageIndex + 1, pageIds.length - 1);
   showPage(next);
 });
@@ -1066,8 +1159,8 @@ function buildContentPages(){
       <p class="page-counter stamp">${p + 1} / ${photoPageCount}</p>
     `;
     const grid = document.createElement('div');
-    grid.className = 'gallery-grid';
     const slice = CONFIG.photos.slice(p * PHOTOS_PER_PAGE, (p + 1) * PHOTOS_PER_PAGE);
+    grid.className = 'gallery-grid items-' + slice.length;
     slice.forEach((photo, idx) => {
       grid.appendChild(buildPolaroidCard(photo, p * PHOTOS_PER_PAGE + idx));
     });
