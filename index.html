@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy Birthday, Buhle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Caveat:wght@500;600&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --pink-bg: #FDBCB4;
+    --white: #FFFFFF;
+    --headline: #660000;
+    --confetti-1: #AB274F;
+    --confetti-2: #893F45;
+    --confetti-3: #FF004F;
+    --confetti-4: #FFC0CB;
+    --confetti-5: #722F37;
+    --confetti-6: #EDC9AF;
+    --ink: #3a2a2a;
+    --paper: #fffaf7;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html,body{
+    margin:0; padding:0; height:100%;
+    background: linear-gradient(180deg, #FFFFFF 0%, var(--pink-bg) 100%);
+    font-family: 'EB Garamond', serif;
+    color: var(--ink);
+    overflow-x:hidden;
+  }
+  html.no-scroll,
+  html.no-scroll body{
+    overflow:hidden;
+    height:100%;
+  }
+
+  h1,h2,.script{ font-family:'Pinyon Script', cursive; }
+  .stamp{ font-family:'Special Elite', monospace; letter-spacing:1px; }
+  .handwritten{ font-family:'Caveat', cursive; }
+
+  /* ---------- LOGIN (this IS the landing page) ---------- */
+  #login{
+    position:fixed; inset:0; z-index:100;
+    display:flex; align-items:center; justify-content:center;
+    background: radial-gradient(circle at 50% 30%, #ffffff 0%, var(--pink-bg) 100%);
+    padding:24px;
+  }
+  .login-card{
+    background: var(--paper);
+    border-radius: 18px;
+    padding: 48px 40px;
+    max-width: 420px;
+    width:100%;
+    text-align:center;
+    box-shadow: 0 20px 60px rgba(102,0,0,0.15);
+  }
+  .login-card h1{
+    color: var(--headline);
+    font-size: 3rem;
+    margin: 0 0 4px;
+  }
+  .login-sub{
+    font-size: 1rem;
+    color:#8a5a5a;
+    margin-bottom: 28px;
+  }
+  #login input{
+    width:100%;
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1.5px solid #e8c8c2;
+    background:#fff;
+    font-family:'EB Garamond', serif;
+    font-size: 1.1rem;
+    text-align:center;
+    letter-spacing: 2px;
+    outline:none;
+    transition: border-color .2s;
+  }
+  #login input:focus{ border-color: var(--confetti-3); }
+  #login button{
+    margin-top: 18px;
+    width:100%;
+    padding: 14px;
+    border:none;
+    border-radius: 10px;
+    background: var(--headline);
+    color: var(--white);
+    font-size: 1.05rem;
+    letter-spacing: 1px;
+    cursor:pointer;
+    transition: transform .15s, opacity .15s;
+  }
+  #login button:hover{ transform: translateY(-1px); opacity:.92; }
+  #login-error{
+    color: var(--confetti-3);
+    font-size: .92rem;
+    height: 20px;
+    margin-top: 10px;
+  }
+  .shake{ animation: shake .4s; }
+  @keyframes shake{
+    10%,90%{ transform: translateX(-2px); }
+    20%,80%{ transform: translateX(4px); }
+    30%,50%,70%{ transform: translateX(-8px); }
+    40%,60%{ transform: translateX(8px); }
+  }
+
+  /* ---------- APP SHELL ---------- */
+  #app{ position:relative; height:100vh; overflow:hidden; }
+  #app[hidden]{ display:none; }
+
+  canvas.confetti-layer{
+    position:fixed; inset:0; pointer-events:none; z-index:5; display:none;
+  }
+  canvas.confetti-layer.on{ display:block; }
+
+  .page{
+    display:none;
+    height:100vh;
+    max-height:100vh;
+    overflow:hidden;
+    padding: 72px 24px 120px;
+    box-sizing:border-box;
+    animation: fadeIn .6s ease;
+  }
+  .page.active{
+    display:flex;
+    flex-direction:column;
+  }
+  @keyframes fadeIn{ from{ opacity:0; transform: translateY(14px);} to{ opacity:1; transform:none; } }
+
+  .page-inner{ max-width: 1000px; margin: 0 auto; width:100%; }
+  .page-inner.page-fit{
+    flex:1;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+  }
+
+  .dots{
+    position:fixed; top:18px; left:50%; transform:translateX(-50%);
+    display:flex; gap:5px; z-index:20;
+    max-width: min(92vw, 520px);
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+  .dot{
+    width:7px; height:7px; border-radius:50%;
+    background:#f1d3cd;
+    transition: background .3s, transform .3s;
+    flex-shrink:0;
+  }
+  .dot.active{ background: var(--headline); transform: scale(1.3); }
+
+  /* Next button bottom-right, persistent */
+  #nextBtn{
+    position:fixed; right: 28px; bottom: 28px; z-index:20;
+    background: var(--headline);
+    color:#fff;
+    border:none;
+    padding: 14px 26px;
+    border-radius: 999px;
+    font-family:'EB Garamond', serif;
+    font-size: 1.05rem;
+    letter-spacing: .5px;
+    cursor:pointer;
+    box-shadow: 0 10px 24px rgba(102,0,0,.28);
+    display:flex; align-items:center; gap:8px;
+    transition: transform .15s, box-shadow .15s;
+  }
+  #nextBtn:hover{ transform: translateY(-2px); box-shadow: 0 14px 30px rgba(102,0,0,.34); }
+  #nextBtn svg{ width:16px; height:16px; }
+  #nextBtn[hidden]{ display:none; }
+
+  /* ---------- WELCOME (happy birthday + confetti + jingle) ---------- */
+  #page-welcome.active{ align-items:center; justify-content:center; text-align:center; }
+  .welcome-title{
+    color: var(--headline);
+    font-size: clamp(3.5rem, 10vw, 7rem);
+    line-height: 1;
+    margin: 0 0 10px;
+  }
+  .welcome-sub{
+    font-size: 1.1rem;
+    color:#8a5a5a;
+    font-style: italic;
+  }
+
+  /* ---------- CHAMPAGNE BUBBLES (welcome screen) ---------- */
+  .bubbles-layer{
+    position:absolute; inset:0;
+    overflow:hidden;
+    pointer-events:none;
+    z-index:1;
+  }
+  .bubble{
+    position:absolute;
+    bottom:-40px;
+    border-radius:50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.95), rgba(253,188,180,.35) 60%, rgba(253,188,180,.08) 100%);
+    box-shadow: inset 0 0 4px rgba(255,255,255,.8), 0 0 3px rgba(114,47,55,.15);
+    opacity:0;
+    animation-name: bubble-rise;
+    animation-timing-function: ease-in;
+    animation-iteration-count: infinite;
+  }
+  @keyframes bubble-rise{
+    0%{ transform: translate(0,0) scale(.6); opacity:0; }
+    8%{ opacity:.85; }
+    85%{ opacity:.6; }
+    100%{ transform: translate(var(--drift,12px), -110vh) scale(1); opacity:0; }
+  }
+
+  /* ---------- CHEERS (margarita glasses) ---------- */
+  #page-cheers.active{ align-items:center; justify-content:center; text-align:center; }
+  .cheers-title{
+    color: var(--headline);
+    font-size: clamp(2.4rem, 6vw, 3.6rem);
+    margin: 0 0 30px;
+  }
+  .cheers-stage{
+    position:relative;
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+    gap: 0;
+    height: 220px;
+  }
+  .glass{
+    width: 110px;
+    transform-origin: bottom center;
+  }
+  .glass-left{ margin-right:-6px; transform: translateX(-160px) rotate(-10deg); }
+  .glass-right{ margin-left:-6px; transform: translateX(160px) rotate(10deg); }
+  .cheers-stage.play .glass-left{ animation: clinkLeft 1.6s cubic-bezier(.34,1.4,.5,1) forwards; }
+  .cheers-stage.play .glass-right{ animation: clinkRight 1.6s cubic-bezier(.34,1.4,.5,1) forwards; }
+  @keyframes clinkLeft{
+    0%{ transform: translateX(-160px) rotate(-10deg); }
+    62%{ transform: translateX(-4px) rotate(14deg); }
+    72%{ transform: translateX(-9px) rotate(9deg); }
+    82%{ transform: translateX(-5px) rotate(12deg); }
+    100%{ transform: translateX(-7px) rotate(11deg); }
+  }
+  @keyframes clinkRight{
+    0%{ transform: translateX(160px) rotate(10deg); }
+    62%{ transform: translateX(4px) rotate(-14deg); }
+    72%{ transform: translateX(9px) rotate(-9deg); }
+    82%{ transform: translateX(5px) rotate(-12deg); }
+    100%{ transform: translateX(7px) rotate(-11deg); }
+  }
+  .cheers-sparkle{
+    position:absolute;
+    top: 46px; left:50%;
+    width:10px; height:10px;
+    transform: translateX(-50%);
+    opacity:0;
+  }
+  .cheers-stage.play .cheers-sparkle{ animation: sparklePop .7s ease-out .95s forwards; }
+  @keyframes sparklePop{
+    0%{ opacity:0; transform: translateX(-50%) scale(.2); }
+    35%{ opacity:1; transform: translateX(-50%) scale(1.6); }
+    100%{ opacity:0; transform: translateX(-50%) scale(2.4); }
+  }
+  .cheers-caption{
+    margin-top: 28px;
+    font-size: 1.15rem;
+    color:#8a5a5a;
+    font-style: italic;
+  }
+
+  /* ---------- INDEX (thoughtful message) ---------- */
+  #page-index.active{ align-items:center; justify-content:center; text-align:center; }
+  .index-body{
+    font-size: 1.4rem;
+    max-width: 600px;
+    margin: 0 auto;
+    line-height: 1.8;
+    color: #5a3a3a;
+  }
+  .index-signoff{ margin-top: 28px; font-size:1.1rem; font-style: italic; color:#8a5a5a; }
+
+  /* ---------- ALBUM ---------- */
+  .section-title{
+    text-align:center;
+    color: var(--headline);
+    font-size: clamp(2rem, 5vw, 3rem);
+    margin: 0 0 6px;
+    flex-shrink:0;
+  }
+  .section-sub{
+    text-align:center;
+    color:#8a5a5a;
+    font-size: 1rem;
+    margin-bottom: 20px;
+    flex-shrink:0;
+  }
+  .page-counter{
+    text-align:center;
+    font-size:.85rem;
+    color:#a08080;
+    margin-bottom: 12px;
+    flex-shrink:0;
+  }
+
+  .gallery-grid{
+    display:grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 16px;
+    flex:1;
+    min-height:0;
+    overflow:hidden;
+  }
+
+  .polaroid{
+    perspective: 1200px;
+    aspect-ratio: 3/4;
+  }
+  .polaroid-inner{
+    position:relative;
+    width:100%; height:100%;
+    transition: transform .7s cubic-bezier(.4,.2,.2,1);
+    transform-style: preserve-3d;
+    cursor:pointer;
+  }
+  .polaroid.flipped .polaroid-inner{ transform: rotateY(180deg); }
+
+  .polaroid-face{
+    position:absolute; inset:0;
+    backface-visibility:hidden;
+    background: var(--paper);
+    border-radius: 4px;
+    box-shadow: 0 8px 20px rgba(60,20,20,.18);
+    padding: 10px 10px 34px;
+    display:flex; flex-direction:column;
+  }
+  .polaroid-front{ transform: rotateY(0deg); }
+  .polaroid-photo{
+    flex:1;
+    position:relative;
+    overflow:hidden;
+    border-radius: 2px;
+    background:#ccc;
+  }
+  .polaroid-photo img{
+    width:100%; height:100%; object-fit:cover; display:block;
+    filter: sepia(.28) saturate(1.5) contrast(1.08) brightness(1.02) hue-rotate(-6deg);
+  }
+  .polaroid-photo.placeholder{
+    display:flex; align-items:center; justify-content:center;
+    background: linear-gradient(145deg, #f5e6e2, #e8d4cf);
+    color:#b08078;
+    font-family:'Special Elite', monospace;
+    font-size:.85rem;
+    letter-spacing:1px;
+  }
+  .polaroid-photo::before{
+    content:"";
+    position:absolute; inset:0;
+    background-image: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.35) 100%);
+    pointer-events:none;
+  }
+  .polaroid-photo::after{
+    content:"";
+    position:absolute; inset:0;
+    opacity:.18;
+    mix-blend-mode: overlay;
+    pointer-events:none;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(255,255,255,.06) 0 1px, transparent 1px 3px);
+    background-size: 100% 3px;
+  }
+  .polaroid-caption{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    padding-top:8px;
+    font-size:.72rem;
+    color:#a15b1f;
+  }
+  .polaroid-back{
+    transform: rotateY(180deg);
+    background: var(--paper);
+    align-items:center; justify-content:center;
+    text-align:center;
+    padding: 22px;
+  }
+  .polaroid-back p{
+    font-family:'Caveat', cursive;
+    font-size: 1.5rem;
+    line-height:1.3;
+    color: var(--confetti-5);
+    margin:0;
+  }
+
+  .video-list{
+    display:flex; flex-direction:column; gap: 36px;
+  }
+  .video-page-body{
+    flex:1;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    overflow:hidden;
+  }
+  .video-card{
+    background: var(--paper);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 10px 30px rgba(60,20,20,.12);
+  }
+  .video-card video{
+    width:100%;
+    max-height: 52vh;
+    border-radius: 10px;
+    display:block;
+    background:#000;
+    object-fit: contain;
+  }
+  .video-caption{
+    margin-top: 12px;
+    font-family:'Caveat', cursive;
+    font-size: 1.3rem;
+    color: var(--confetti-5);
+  }
+
+  .music-card{
+    background: var(--paper);
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 10px 30px rgba(60,20,20,.12);
+    text-align:center;
+    flex:1;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+  }
+  .music-card iframe{
+    width:100%; border:none; border-radius:12px; margin-top:16px;
+  }
+  .social-row{
+    display:flex; justify-content:center; gap: 18px; flex-wrap:wrap;
+  }
+  .social-pill{
+    display:inline-flex; align-items:center; gap:8px;
+    padding: 12px 22px;
+    border-radius: 999px;
+    background: var(--headline);
+    color:#fff;
+    text-decoration:none;
+    font-size: 1rem;
+    transition: transform .15s, opacity .15s;
+  }
+  .social-pill:hover{ transform: translateY(-2px); opacity:.9; }
+
+  .album-end-note{
+    text-align:center;
+    font-style: italic;
+    color:#8a5a5a;
+  }
+
+  /* ---------- CLOSING (sorry message) & FINAL (happy birthday again) ---------- */
+  #page-closing.active, #page-final.active, #page-soundtrack.active{
+    align-items:center; justify-content:center; text-align:center;
+  }
+  .big-script-text{
+    color: var(--headline);
+    font-family:'Pinyon Script', cursive;
+    font-size: clamp(2.4rem, 6vw, 4rem);
+    line-height: 1.3;
+    max-width: 700px;
+  }
+  #replayBtn{
+    position:fixed; left:28px; bottom:28px; z-index:20;
+    background:transparent;
+    border:1px solid var(--headline);
+    color: var(--headline);
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-family:'EB Garamond', serif;
+    font-size:.95rem;
+    cursor:pointer;
+    opacity:.75;
+  }
+  #replayBtn:hover{ opacity:1; }
+
+  @media (max-width: 640px){
+    .page{ padding: 60px 16px 110px; }
+    .gallery-grid{ gap: 12px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+
+  /* Album — discourage saving / copying media */
+  .page-photos,
+  .page-video{
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .page-photos img,
+  .page-video video{
+    -webkit-user-drag: none;
+    user-drag: none;
+  }
+</style>
+</head>
+<body>
+
+<!-- =========================================================
+     LOGIN — this is the landing page. Replace CONFIG.accessId
+     below with her real ID. Testing ID is 1234567890123.
+     ========================================================= -->
+<div id="login">
+  <div class="login-card">
+    <h1 class="script">Happy Birthday</h1>
+    <p class="login-sub">Enter your ID number to open this</p>
+    <input id="idInput" type="text" inputmode="numeric" placeholder="ID number" autocomplete="off">
+    <button id="idSubmit">Unlock</button>
+    <div id="login-error"></div>
+  </div>
+</div>
+
+<audio id="jingleSong" preload="none"></audio>
+<audio id="themeSong" loop preload="none"></audio>
+<iframe id="spotifyTheme" title="Wena — Internet Athi" allow="autoplay; encrypted-media" style="position:fixed;width:0;height:0;border:0;opacity:0;pointer-events:none" tabindex="-1"></iframe>
+
+<div id="app" hidden>
+
+  <div class="dots" id="dots" hidden></div>
+
+  <!-- SCREEN 1 after login: WELCOME — happy birthday + confetti + jingle -->
+  <section class="page active" id="page-welcome">
+    <canvas class="confetti-layer" id="confettiWelcome"></canvas>
+    <div class="bubbles-layer" id="bubblesLayer"></div>
+    <div class="page-inner">
+      <h1 class="welcome-title">Happy Birthday,<br>Buhle.</h1>
+      <p class="welcome-sub">23 looks good on you.</p>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: INDEX — thoughtful message -->
+  <section class="page" id="page-index">
+    <div class="page-inner">
+      <p class="index-body">
+        I hope today treated you well and that you were surrounded by love.
+        I genuinely wish you nothing but the best for this new chapter.
+      </p>
+      <p class="index-signoff">
+        I built this for you — a digital album of your pictures and videos,
+        to hold onto those moments.
+      </p>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: CHEERS — margarita glasses clink before the album -->
+  <section class="page" id="page-cheers">
+    <div class="page-inner">
+      <h2 class="cheers-title script">Cheers to your day, Buhle.</h2>
+      <div class="cheers-stage" id="cheersStage">
+        <svg class="glass glass-left" viewBox="0 0 120 170" xmlns="http://www.w3.org/2000/svg">
+          <line x1="60" y1="92" x2="60" y2="148" stroke="#722F37" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="60" cy="152" rx="26" ry="6" fill="none" stroke="#722F37" stroke-width="4"/>
+          <polygon points="18,18 102,18 60,92" fill="none" stroke="#722F37" stroke-width="4" stroke-linejoin="round"/>
+          <polygon points="30,34 90,34 60,84" fill="#FF004F" fill-opacity="0.75"/>
+          <circle cx="24" cy="20" r="2.4" fill="#EDC9AF"/>
+          <circle cx="34" cy="16" r="2.4" fill="#EDC9AF"/>
+          <circle cx="45" cy="19" r="2.4" fill="#EDC9AF"/>
+          <circle cx="56" cy="16" r="2.4" fill="#EDC9AF"/>
+          <circle cx="67" cy="19" r="2.4" fill="#EDC9AF"/>
+          <circle cx="78" cy="16" r="2.4" fill="#EDC9AF"/>
+          <circle cx="89" cy="19" r="2.4" fill="#EDC9AF"/>
+          <circle cx="98" cy="20" r="2.4" fill="#EDC9AF"/>
+        </svg>
+        <svg class="cheers-sparkle" viewBox="0 0 24 24">
+          <path d="M12 0 L14 10 L24 12 L14 14 L12 24 L10 14 L0 12 L10 10 Z" fill="#FFC0CB"/>
+        </svg>
+        <svg class="glass glass-right" viewBox="0 0 120 170" xmlns="http://www.w3.org/2000/svg">
+          <line x1="60" y1="92" x2="60" y2="148" stroke="#722F37" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="60" cy="152" rx="26" ry="6" fill="none" stroke="#722F37" stroke-width="4"/>
+          <polygon points="18,18 102,18 60,92" fill="none" stroke="#722F37" stroke-width="4" stroke-linejoin="round"/>
+          <polygon points="30,34 90,34 60,84" fill="#FF004F" fill-opacity="0.75"/>
+          <circle cx="24" cy="20" r="2.4" fill="#EDC9AF"/>
+          <circle cx="34" cy="16" r="2.4" fill="#EDC9AF"/>
+          <circle cx="45" cy="19" r="2.4" fill="#EDC9AF"/>
+          <circle cx="56" cy="16" r="2.4" fill="#EDC9AF"/>
+          <circle cx="67" cy="19" r="2.4" fill="#EDC9AF"/>
+          <circle cx="78" cy="16" r="2.4" fill="#EDC9AF"/>
+          <circle cx="89" cy="19" r="2.4" fill="#EDC9AF"/>
+          <circle cx="98" cy="20" r="2.4" fill="#EDC9AF"/>
+        </svg>
+      </div>
+      <p class="cheers-caption">Here's to twenty-three.</p>
+    </div>
+  </section>
+
+  <!-- Photo & video pages are built dynamically in buildContentPages() -->
+  <div id="dynamicPages"></div>
+
+  <section class="page" id="page-soundtrack">
+    <div class="page-inner page-fit">
+      <h2 class="section-title script">The Soundtrack</h2>
+      <p class="section-sub">Songs that remind me of you.</p>
+      <div class="music-card" id="playlistCard"></div>
+      <div class="social-row" id="socialRow"></div>
+    </div>
+  </section>
+
+  <!-- CLOSING — sorry message -->
+  <section class="page" id="page-closing">
+    <div class="page-inner">
+      <p class="big-script-text">I'm sorry for breaking contact.</p>
+    </div>
+  </section>
+
+  <!-- SCREEN 5: FINAL — happy birthday again + confetti, then it ends -->
+  <section class="page" id="page-final">
+    <canvas class="confetti-layer" id="confettiFinal"></canvas>
+    <div class="page-inner">
+      <p class="big-script-text">Happy birthday.<br>I hope this put a smile on your face.</p>
+    </div>
+  </section>
+
+  <button id="nextBtn">
+    <span id="nextBtnLabel">Next</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+  </button>
+  <button id="replayBtn" hidden>Watch again</button>
+</div>
+
+<script>
+/* =========================================================================
+   CONFIG — everything you need to personalize lives here.
+   ========================================================================= */
+const CONFIG = {
+
+  // Buhle's ID number — she must enter this exactly to log in.
+  // This is a client-side check only (not real security) — just a
+  // personal touch so it feels like it's made for her specifically.
+  // Set to the agreed testing ID for now: 1234567890123
+  accessId: "1234567890123",
+
+  // Short birthday jingle that plays on the WELCOME screen only.
+  jingle: {
+    src: ""   // e.g. "jingle.mp3"
+  },
+
+  // Background song from album onward. Use a local file OR Spotify embed below.
+  themeSong: {
+    src: ""   // e.g. "Images/Wena.mp3" — overrides Spotify if set
+  },
+
+  // Wena — Internet Athi (Spotify). Plays from the album screen onward.
+  spotifyTrack: {
+    embedUrl: "https://open.spotify.com/embed/track/5RB3A0htzsHspBvGnKKw9y?utm_source=generator"
+  },
+
+  // 23 photos — one per year. Drop images in Images/ and set `src` below.
+  // Caption on flip is auto-derived from the filename (no extension).
+  // Optional `message` overrides the filename caption.
+  photos: [
+    { src: "Images/Your fist birthday with me back in 2024.jpeg" },
+    { src: "Images/the picture that prompted me to finally grow and pair and DM you. one of my favourite pictures of you..jpeg" },
+    { src: "Images/Becoming a graduate.jpeg" },
+    { src: "Images/A Graduate - Remember to always chase your dreams Buhle they are real they are valid and the onky thing standing between you and them is you. youre destined for great things Ms Ncanywa do not ever forg.jpeg" },
+    { src: "Images/One of your airport fits youve been on 26 flights in the past year and months.jpeg" },
+    { src: "Images/Two days before i moved you were very tired this day always grateful for what you did for me those couple of days.jpeg" },
+    { src: "Images/WhatsApp Image 2026-08-04 at 11.55.11.jpeg" },
+    { src: "" },
+    { src: "" },
+    { src: "" },
+    { src: "" },
+    { src: "" },
+    { src: "" },
+    { src: "" },
+    { src: "" },
+    { src: "" },
+    { src: "" },
+    { src: "" },
+    { src: "" },
+    { src: "" },
+    { src: "" },
+    { src: "" },
+    { src: "", message: "23 photos, for 23 years — happy birthday." }
+  ],
+
+  // HD videos from Images/. Caption auto-derived from filename unless `caption` is set.
+  videos: [
+    { src: "Images/YOUR 21st our first.mp4" },
+    { src: "Images/First time at Zuney.mp4" },
+    { src: "Images/Fist outfit try on with me.mp4" },
+    { src: "Images/I love how free you are.mp4" },
+    { src: "Images/Our first pre valentines gifting i love gifting you man youre the best person to give.mp4" },
+    { src: "Images/The joy on your face when youre unboxing a gift always melts my heart.mp4" },
+    { src: "Images/sometimes kune stress this was you submitting and your laptop was acting and time was running out.mp4" },
+    { src: "Images/Random video i shot of you one night - probably after sex and a snack but look at you gorgeous fuck.mp4" }
+  ],
+
+  // Spotify track embed shown in the Soundtrack section.
+  playlistEmbedUrl: "https://open.spotify.com/embed/track/5RB3A0htzsHspBvGnKKw9y?utm_source=generator",
+
+  // Her social links — leave blank ("") to hide any of these.
+  social: [
+    { platform: "Instagram", url: "" },
+    { platform: "Spotify",   url: "" },
+    { platform: "TikTok",    url: "" }
+  ]
+};
+
+/* ========================================================================= */
+
+function mediaUrl(path){
+  if (!path) return '';
+  return path.split('/').map(part => encodeURIComponent(part)).join('/');
+}
+
+function captionFromFilename(src){
+  if (!src) return '';
+  const base = src.split('/').pop().split('\\').pop();
+  return decodeURIComponent(base.replace(/\.[^.]+$/, ''));
+}
+
+function escapeHtml(str){
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// ---------- LOGIN ----------
+const loginScreen = document.getElementById('login');
+const app = document.getElementById('app');
+const idInput = document.getElementById('idInput');
+const idSubmit = document.getElementById('idSubmit');
+const loginError = document.getElementById('login-error');
+const jingleSong = document.getElementById('jingleSong');
+const themeSong = document.getElementById('themeSong');
+const spotifyTheme = document.getElementById('spotifyTheme');
+let sessionActive = false;
+let albumProtectionReady = false;
+
+const PHOTOS_PER_PAGE = 4;
+const STATIC_PAGE_IDS = ['page-welcome','page-index','page-cheers','page-soundtrack','page-closing','page-final'];
+let pageIds = [...STATIC_PAGE_IDS.slice(0, 3), ...STATIC_PAGE_IDS.slice(3)];
+let pageIndex = 0;
+let firstPhotosPageIndex = -1;
+
+function isProtectedPage(){
+  if (!sessionActive || app.hidden) return false;
+  const id = pageIds[pageIndex];
+  return id.startsWith('page-photos-') || id.startsWith('page-video-');
+}
+
+function getActivePageEl(){
+  return document.getElementById(pageIds[pageIndex]);
+}
+
+function stopThemeAudio(){
+  themeSong.pause();
+  spotifyTheme.src = '';
+}
+
+function startThemeAudio(){
+  if (CONFIG.themeSong.src) {
+    if (themeSong.src !== new URL(CONFIG.themeSong.src, location.href).href) {
+      themeSong.src = CONFIG.themeSong.src;
+    }
+    themeSong.volume = 0.5;
+    themeSong.play().catch(() => {});
+    return;
+  }
+  if (CONFIG.spotifyTrack?.embedUrl) {
+    const base = CONFIG.spotifyTrack.embedUrl;
+    const url = base + (base.includes('?') ? '&' : '?') + 'autoplay=1';
+    if (spotifyTheme.src !== url) spotifyTheme.src = url;
+  }
+}
+
+function endSession(){
+  if (!sessionActive) return;
+  sessionActive = false;
+  jingleSong.pause();
+  stopThemeAudio();
+  document.querySelectorAll('#dynamicPages video').forEach(v => {
+    v.pause();
+    v.removeAttribute('src');
+    v.load();
+  });
+  document.getElementById('dynamicPages').innerHTML = '';
+  app.hidden = true;
+  loginScreen.style.display = 'flex';
+  loginScreen.style.opacity = '1';
+  pageIds.forEach(id => document.getElementById(id)?.classList.remove('active'));
+  document.getElementById('page-welcome')?.classList.add('active');
+  pageIndex = 0;
+  firstPhotosPageIndex = -1;
+  pageIds = [...STATIC_PAGE_IDS.slice(0, 3), ...STATIC_PAGE_IDS.slice(3)];
+  [...dotsWrap.children].forEach((d, idx) => d.classList.toggle('active', idx === 0));
+  nextBtn.hidden = false;
+  replayBtn.hidden = true;
+  document.getElementById('confettiWelcome').classList.remove('on');
+  document.getElementById('confettiFinal').classList.remove('on');
+  idInput.value = '';
+  loginError.textContent = 'This session ended to protect these memories.';
+  document.documentElement.classList.remove('no-scroll');
+  dotsWrap.hidden = true;
+}
+
+function isScreenshotShortcut(e){
+  const key = (e.key || '').toLowerCase();
+  if (e.key === 'PrintScreen' || e.code === 'PrintScreen') return true;
+  if (e.metaKey && e.shiftKey && (key === '3' || key === '4' || key === '5')) return true;
+  if (e.metaKey && e.shiftKey && key === 's') return true;
+  if (e.ctrlKey && e.shiftKey && key === 's') return true;
+  return false;
+}
+
+function initAlbumProtection(){
+  if (albumProtectionReady) return;
+  albumProtectionReady = true;
+
+  document.addEventListener('keydown', e => {
+    if (!isProtectedPage()) return;
+    if (isScreenshotShortcut(e)) {
+      e.preventDefault();
+      endSession();
+    }
+  }, true);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && isProtectedPage()) endSession();
+  });
+
+  document.addEventListener('copy', () => {
+    if (isProtectedPage()) endSession();
+  });
+
+  document.addEventListener('contextmenu', e => {
+    if (!isProtectedPage()) return;
+    const activePage = getActivePageEl();
+    if (activePage && activePage.contains(e.target)) {
+      e.preventDefault();
+      endSession();
+    }
+  });
+
+  document.addEventListener('dragstart', e => {
+    if (!isProtectedPage()) return;
+    const activePage = getActivePageEl();
+    if (activePage && activePage.contains(e.target) &&
+        (e.target.tagName === 'IMG' || e.target.tagName === 'VIDEO')) {
+      e.preventDefault();
+      endSession();
+    }
+  });
+
+  app.addEventListener('wheel', e => {
+    if (sessionActive) e.preventDefault();
+  }, { passive: false });
+
+  app.addEventListener('touchmove', e => {
+    if (sessionActive && !e.target.closest('video, iframe')) e.preventDefault();
+  }, { passive: false });
+}
+
+idSubmit.addEventListener('click', tryUnlock);
+idInput.addEventListener('keydown', e => { if (e.key === 'Enter') tryUnlock(); });
+
+function tryUnlock(){
+  const entered = idInput.value.trim();
+  if (entered.length > 0 && entered === CONFIG.accessId.trim()) {
+    loginScreen.style.transition = 'opacity .5s';
+    loginScreen.style.opacity = '0';
+    setTimeout(() => { loginScreen.style.display = 'none'; }, 500);
+    app.hidden = false;
+    sessionActive = true;
+    loginError.textContent = '';
+
+    document.documentElement.classList.add('no-scroll');
+    dotsWrap.hidden = false;
+
+    buildContentPages();
+    initPlaylist();
+    initSocial();
+    initAlbumProtection();
+    rebuildDots();
+    showPage(0);
+  } else {
+    loginError.textContent = "That doesn't look right — try again.";
+    loginScreen.querySelector('.login-card').classList.remove('shake');
+    void loginScreen.offsetWidth;
+    loginScreen.querySelector('.login-card').classList.add('shake');
+  }
+}
+
+// ---------- PAGE NAVIGATION ----------
+const nextBtn = document.getElementById('nextBtn');
+const nextLabel = document.getElementById('nextBtnLabel');
+const replayBtn = document.getElementById('replayBtn');
+const dotsWrap = document.getElementById('dots');
+
+function rebuildDots(){
+  dotsWrap.innerHTML = '';
+  pageIds.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === pageIndex ? ' active' : '');
+    dotsWrap.appendChild(d);
+  });
+}
+
+function pauseAllVideos(){
+  document.querySelectorAll('#dynamicPages video').forEach(v => v.pause());
+}
+
+function showPage(i){
+  pauseAllVideos();
+  pageIndex = i;
+  pageIds.forEach((id, idx) => {
+    document.getElementById(id).classList.toggle('active', idx === i);
+  });
+  [...dotsWrap.children].forEach((d, idx) => d.classList.toggle('active', idx === i));
+  window.scrollTo(0, 0);
+
+  const onFinal = (i === pageIds.length - 1);
+  nextBtn.hidden = onFinal;
+  replayBtn.hidden = !onFinal;
+
+  // audio + confetti per screen
+  document.getElementById('confettiWelcome').classList.toggle('on', i === 0);
+  document.getElementById('confettiFinal').classList.toggle('on', onFinal);
+
+  if (i === 0) {
+    stopThemeAudio();
+    if (CONFIG.jingle.src) {
+      if (jingleSong.src !== new URL(CONFIG.jingle.src, location.href).href) {
+        jingleSong.src = CONFIG.jingle.src;
+      }
+      jingleSong.currentTime = 0;
+      jingleSong.volume = 0.6;
+      jingleSong.play().catch(()=>{});
+    }
+    runConfetti('confettiWelcome');
+    setTimeout(startBubbles, 500);
+  } else {
+    jingleSong.pause();
+  }
+
+  if (i === 2) {
+    const stage = document.getElementById('cheersStage');
+    stage.classList.remove('play');
+    void stage.offsetWidth;
+    stage.classList.add('play');
+  }
+
+  if (firstPhotosPageIndex >= 0 && i >= firstPhotosPageIndex && i < pageIds.indexOf('page-soundtrack')) {
+    startThemeAudio();
+  }
+
+  if (onFinal) {
+    runConfetti('confettiFinal');
+  }
+}
+
+nextBtn.addEventListener('click', () => {
+  const next = Math.min(pageIndex + 1, pageIds.length - 1);
+  showPage(next);
+});
+
+replayBtn.addEventListener('click', () => {
+  showPage(0);
+});
+
+// ---------- CONTENT PAGES (photos + videos, one screen each) ----------
+function buildPolaroidCard(photo, i){
+  const num = String(i + 1).padStart(2, '0');
+  const hasImage = Boolean(photo.src);
+  const message = photo.message || captionFromFilename(photo.src) || 'More memories coming soon.';
+  const frontPhoto = hasImage
+    ? `<div class="polaroid-photo"><img src="${mediaUrl(photo.src)}" alt="Photo ${num}" loading="lazy" draggable="false"></div>`
+    : `<div class="polaroid-photo placeholder"><span>no. ${num}</span></div>`;
+  const card = document.createElement('div');
+  card.className = 'polaroid';
+  card.innerHTML = `
+    <div class="polaroid-inner">
+      <div class="polaroid-face polaroid-front">
+        ${frontPhoto}
+        <div class="polaroid-caption stamp"><span>BUHLE</span><span class="num">no. ${num}/23</span></div>
+      </div>
+      <div class="polaroid-face polaroid-back">
+        <p class="handwritten">${escapeHtml(message)}</p>
+      </div>
+    </div>
+  `;
+  card.addEventListener('click', () => card.classList.toggle('flipped'));
+  return card;
+}
+
+function buildContentPages(){
+  const mount = document.getElementById('dynamicPages');
+  mount.innerHTML = '';
+  const dynamicIds = [];
+
+  const photoPageCount = Math.ceil(CONFIG.photos.length / PHOTOS_PER_PAGE);
+  for (let p = 0; p < photoPageCount; p++) {
+    const section = document.createElement('section');
+    section.className = 'page page-photos';
+    section.id = `page-photos-${p}`;
+    const inner = document.createElement('div');
+    inner.className = 'page-inner page-fit';
+    inner.innerHTML = `
+      <h2 class="section-title script">The Album</h2>
+      <p class="section-sub">Tap a picture to turn it over.</p>
+      <p class="page-counter stamp">${p + 1} / ${photoPageCount}</p>
+    `;
+    const grid = document.createElement('div');
+    grid.className = 'gallery-grid';
+    const slice = CONFIG.photos.slice(p * PHOTOS_PER_PAGE, (p + 1) * PHOTOS_PER_PAGE);
+    slice.forEach((photo, idx) => {
+      grid.appendChild(buildPolaroidCard(photo, p * PHOTOS_PER_PAGE + idx));
+    });
+    inner.appendChild(grid);
+    section.appendChild(inner);
+    mount.appendChild(section);
+    dynamicIds.push(section.id);
+  }
+
+  CONFIG.videos.forEach((v, i) => {
+    const caption = v.caption || captionFromFilename(v.src);
+    const section = document.createElement('section');
+    section.className = 'page page-video';
+    section.id = `page-video-${i}`;
+    section.innerHTML = `
+      <div class="page-inner page-fit">
+        <h2 class="section-title script">A Few Moments</h2>
+        <p class="section-sub">In HD, so nothing is lost.</p>
+        <p class="page-counter stamp">${i + 1} / ${CONFIG.videos.length}</p>
+        <div class="video-page-body">
+          <div class="video-card">
+            <video controls playsinline draggable="false" ${v.poster ? `poster="${mediaUrl(v.poster)}"` : ''}>
+              <source src="${mediaUrl(v.src)}" type="video/mp4">
+            </video>
+            <div class="video-caption handwritten">${escapeHtml(caption)}</div>
+          </div>
+        </div>
+      </div>
+    `;
+    mount.appendChild(section);
+    dynamicIds.push(section.id);
+  });
+
+  pageIds = [
+    'page-welcome',
+    'page-index',
+    'page-cheers',
+    ...dynamicIds,
+    'page-soundtrack',
+    'page-closing',
+    'page-final'
+  ];
+  firstPhotosPageIndex = pageIds.indexOf('page-photos-0');
+}
+
+// ---------- PLAYLIST + SOCIAL ----------
+function initPlaylist(){
+  const card = document.getElementById('playlistCard');
+  if (CONFIG.playlistEmbedUrl) {
+    card.innerHTML = `<iframe src="${CONFIG.playlistEmbedUrl}" height="380" allow="encrypted-media" loading="lazy"></iframe>`;
+  } else {
+    card.innerHTML = `<p class="handwritten" style="font-size:1.4rem;color:#8a5a5a;">Add your Spotify playlist embed URL in CONFIG.playlistEmbedUrl to show it here.</p>`;
+  }
+}
+
+function initSocial(){
+  const row = document.getElementById('socialRow');
+  row.innerHTML = '';
+  CONFIG.social.forEach(s => {
+    if (!s.url) return;
+    const a = document.createElement('a');
+    a.className = 'social-pill';
+    a.href = s.url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = s.platform;
+    row.appendChild(a);
+  });
+}
+
+// ---------- CHAMPAGNE BUBBLES ----------
+let bubblesStarted = false;
+function startBubbles(){
+  if (bubblesStarted) return;
+  bubblesStarted = true;
+  const layer = document.getElementById('bubblesLayer');
+
+  function spawnBubble(){
+    const b = document.createElement('div');
+    b.className = 'bubble';
+    const size = 5 + Math.random() * 14;
+    const left = Math.random() * 100;
+    const duration = 5 + Math.random() * 4;
+    const drift = (Math.random() - 0.5) * 60;
+    b.style.width = size + 'px';
+    b.style.height = size + 'px';
+    b.style.left = left + '%';
+    b.style.setProperty('--drift', drift + 'px');
+    b.style.animationDuration = duration + 's';
+    layer.appendChild(b);
+    setTimeout(() => b.remove(), duration * 1000 + 200);
+  }
+
+  // gentle steady stream of bubbles
+  spawnBubble();
+  const interval = setInterval(() => {
+    if (document.getElementById('page-welcome').classList.contains('active')) {
+      spawnBubble();
+    }
+  }, 260);
+}
+
+// ---------- CONFETTI (reused engine, one instance per canvas) ----------
+const confettiEngines = {};
+function runConfetti(canvasId){
+  if (confettiEngines[canvasId]) return; // already running
+  const canvas = document.getElementById(canvasId);
+  const ctx = canvas.getContext('2d');
+  const colors = ['#AB274F','#893F45','#FF004F','#FFC0CB','#722F37','#EDC9AF'];
+  let pieces = [];
+
+  function resize(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function spawn(count){
+    for (let i = 0; i < count; i++){
+      pieces.push({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * canvas.height * 0.5,
+        w: 6 + Math.random() * 6,
+        h: 8 + Math.random() * 10,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        speedY: 1.2 + Math.random() * 2.2,
+        speedX: (Math.random() - 0.5) * 1.6,
+        rot: Math.random() * 360,
+        rotSpeed: (Math.random() - 0.5) * 6
+      });
+    }
+  }
+  spawn(90);
+
+  function tick(){
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces.forEach(p => {
+      p.y += p.speedY;
+      p.x += p.speedX;
+      p.rot += p.rotSpeed;
+      if (p.y > canvas.height + 20){
+        p.y = -20;
+        p.x = Math.random() * canvas.width;
+      }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot * Math.PI / 180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      ctx.restore();
+    });
+    requestAnimationFrame(tick);
+  }
+  tick();
+
+  confettiEngines[canvasId] = true;
+  setTimeout(() => { pieces = pieces.slice(0, 30); }, 6000);
+}
+</script>
+</body>
+</html>
