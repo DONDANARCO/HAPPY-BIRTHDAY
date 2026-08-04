@@ -528,8 +528,8 @@
   </div>
 </div>
 
-<audio id="jingleSong" preload="none"></audio>
-<audio id="themeSong" loop preload="none"></audio>
+<audio id="jingleSong" preload="auto"></audio>
+<audio id="themeSong" loop preload="auto"></audio>
 <iframe id="spotifyTheme" title="Wena — Internet Athi" allow="autoplay; encrypted-media" style="position:fixed;width:0;height:0;border:0;opacity:0;pointer-events:none" tabindex="-1"></iframe>
 
 <div id="app" hidden>
@@ -654,17 +654,17 @@ const CONFIG = {
   // Set to the agreed testing ID for now: 1234567890123
   accessId: "1234567890123",
 
-  // Short birthday jingle that plays on the WELCOME screen only.
+  // Plays automatically on the WELCOME screen (right after login).
   jingle: {
-    src: ""   // e.g. "jingle.mp3"
+    src: "HAPPY BIRTHDAY.mp3"
   },
 
-  // Background song from album onward. Use a local file OR Spotify embed below.
+  // Plays automatically from the first ALBUM photo page through the final screen.
   themeSong: {
-    src: ""   // e.g. "Images/Wena.mp3" — overrides Spotify if set
+    src: "ALBUM SONG WENA.mp3"
   },
 
-  // Wena — Internet Athi (Spotify). Plays from the album screen onward.
+  // Fallback if themeSong.src is empty — Spotify embed for Wena.
   spotifyTrack: {
     embedUrl: "https://open.spotify.com/embed/track/5RB3A0htzsHspBvGnKKw9y?utm_source=generator"
   },
@@ -683,8 +683,8 @@ const CONFIG = {
     { src: "Images/One of your airport fits youve been on 26 flights in the past year and months.jpeg" },
     { src: "Images/Vacation baby.jpeg" },
     { src: "Images/Two days before i moved you were very tired this day always grateful for what you did for me those couple of days.jpeg" },
-    { src: "Images/You loog good in everything you put on i can smell you through the picture.jpeg" },
-    { src: "Images/WhatsApp Image 2026-08-04 at 11.55.11.jpeg" },
+    { src: "Images/You look good in everything you put on i can smell you through the picture.jpeg" },
+    { src: "Images/YOUR FITS.jpeg" },
     { src: "" },
     { src: "" },
     { src: "" },
@@ -774,18 +774,57 @@ function getActivePageEl(){
   return document.getElementById(pageIds[pageIndex]);
 }
 
+function audioSrcUrl(path){
+  return new URL(mediaUrl(path), location.href).href;
+}
+
+function primeAudioPlayback(){
+  [jingleSong, themeSong].forEach(el => {
+    const wasMuted = el.muted;
+    el.muted = true;
+    el.play().then(() => {
+      el.pause();
+      el.currentTime = 0;
+      el.muted = wasMuted;
+    }).catch(() => { el.muted = wasMuted; });
+  });
+}
+
+function preloadAudioTracks(){
+  if (CONFIG.jingle.src) {
+    jingleSong.src = mediaUrl(CONFIG.jingle.src);
+  }
+  if (CONFIG.themeSong.src) {
+    themeSong.src = mediaUrl(CONFIG.themeSong.src);
+  }
+}
+
 function stopThemeAudio(){
   themeSong.pause();
   spotifyTheme.src = '';
 }
 
+function startJingle(){
+  if (!CONFIG.jingle.src) return;
+  const url = audioSrcUrl(CONFIG.jingle.src);
+  if (jingleSong.src !== url) {
+    jingleSong.src = mediaUrl(CONFIG.jingle.src);
+  }
+  jingleSong.currentTime = 0;
+  jingleSong.volume = 0.65;
+  jingleSong.play().catch(() => {});
+}
+
 function startThemeAudio(){
   if (CONFIG.themeSong.src) {
-    if (themeSong.src !== new URL(CONFIG.themeSong.src, location.href).href) {
-      themeSong.src = CONFIG.themeSong.src;
+    const url = audioSrcUrl(CONFIG.themeSong.src);
+    if (themeSong.src !== url) {
+      themeSong.src = mediaUrl(CONFIG.themeSong.src);
     }
     themeSong.volume = 0.5;
-    themeSong.play().catch(() => {});
+    if (themeSong.paused) {
+      themeSong.play().catch(() => {});
+    }
     return;
   }
   if (CONFIG.spotifyTrack?.embedUrl) {
@@ -903,6 +942,8 @@ function tryUnlock(){
     initSocial();
     initAlbumProtection();
     rebuildDots();
+    preloadAudioTracks();
+    primeAudioPlayback();
     showPage(0);
   } else {
     loginError.textContent = "That doesn't look right — try again.";
@@ -950,14 +991,7 @@ function showPage(i){
 
   if (i === 0) {
     stopThemeAudio();
-    if (CONFIG.jingle.src) {
-      if (jingleSong.src !== new URL(CONFIG.jingle.src, location.href).href) {
-        jingleSong.src = CONFIG.jingle.src;
-      }
-      jingleSong.currentTime = 0;
-      jingleSong.volume = 0.6;
-      jingleSong.play().catch(()=>{});
-    }
+    startJingle();
     runConfetti('confettiWelcome');
     setTimeout(startBubbles, 500);
   } else {
@@ -971,7 +1005,7 @@ function showPage(i){
     stage.classList.add('play');
   }
 
-  if (firstPhotosPageIndex >= 0 && i >= firstPhotosPageIndex && i < pageIds.indexOf('page-soundtrack')) {
+  if (firstPhotosPageIndex >= 0 && i >= firstPhotosPageIndex) {
     startThemeAudio();
   }
 
