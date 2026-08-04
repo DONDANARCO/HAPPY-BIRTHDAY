@@ -101,6 +101,13 @@
     height: 20px;
     margin-top: 10px;
   }
+  #login-error.session-ended{
+    height:auto;
+    line-height:1.45;
+    margin-top:14px;
+    padding:0 6px;
+    font-size:.95rem;
+  }
   .shake{ animation: shake .4s; }
   @keyframes shake{
     10%,90%{ transform: translateX(-2px); }
@@ -678,7 +685,8 @@ const CONFIG = {
   // This is a client-side check only (not real security) — just a
   // personal touch so it feels like it's made for her specifically.
   // Set to the agreed testing ID for now: 1234567890123
-  accessId: "1234567890123",
+  accessId: "08042003","0308040257088
+"
 
   // Seconds she must stay on the welcome screen before Next unlocks.
   welcomeMinSeconds: 10,
@@ -801,9 +809,16 @@ let welcomeUnlockTimer = null;
 
 function isProtectedPage(){
   if (!sessionActive || app.hidden) return false;
-  const id = pageIds[pageIndex];
-  return id.startsWith('page-photos-') || id.startsWith('page-video-');
+  if (firstPhotosPageIndex < 0) return false;
+  return pageIndex >= firstPhotosPageIndex;
 }
+
+const SESSION_END_MESSAGES = {
+  screenshot: 'This session ended because a screenshot was detected. Photos and videos in this album are private — screenshots are not allowed.',
+  screen_recording: 'This session ended because screen recording or screen sharing was detected. These memories are private and cannot be recorded.',
+  save_attempt: 'This session ended because an attempt was made to save or copy private content.',
+  capture: 'This session ended to protect these memories. Screenshots and screen recordings are not allowed.'
+};
 
 function getActivePageEl(){
   return document.getElementById(pageIds[pageIndex]);
@@ -919,9 +934,10 @@ function startThemeAudio(){
   }
 }
 
-function endSession(){
+function endSession(reason = 'capture'){
   if (!sessionActive) return;
   sessionActive = false;
+  const message = SESSION_END_MESSAGES[reason] || SESSION_END_MESSAGES.capture;
   clearWelcomeGate();
   jingleSong.pause();
   stopThemeAudio();
@@ -945,9 +961,11 @@ function endSession(){
   document.getElementById('confettiWelcome').classList.remove('on');
   document.getElementById('confettiFinal').classList.remove('on');
   idInput.value = '';
-  loginError.textContent = 'This session ended to protect these memories.';
+  loginError.textContent = message;
+  loginError.classList.add('session-ended');
   document.documentElement.classList.remove('no-scroll');
   dotsWrap.hidden = true;
+  window.setTimeout(() => { window.alert(message); }, 80);
 }
 
 function isScreenshotShortcut(e){
